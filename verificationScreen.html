@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCN Verifier — Hướng dẫn xác minh</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f1117;--bg2:#181b24;--bg3:#1e2230;--bg4:#252a3a;
+    --border:#2e3447;--text:#e8eaf0;--muted:#8892a4;--accent:#5b8af0;
+    --green:#3ec97a;--red:#f06060;--amber:#f0a840;--purple:#a78bfa;
+    --teal:#34d399;--radius:10px;--font:'Inter',system-ui,sans-serif;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6}
+  a{color:var(--accent);text-decoration:none}
+
+  /* Layout */
+  .layout{display:flex;min-height:100vh}
+  .sidebar{width:240px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;padding:1.5rem 0}
+  .main{flex:1;padding:2.5rem 3rem;max-width:900px}
+
+  /* Sidebar */
+  .logo{padding:0 1.25rem 1.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem}
+  .logo-badge{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;padding:5px 10px;border-radius:6px;text-transform:uppercase}
+  .logo p{font-size:11px;color:var(--muted);margin-top:6px}
+  .nav-section{padding:0 1.25rem;margin-bottom:.25rem}
+  .nav-section-label{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem;padding-left:4px}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:13px;transition:all .15s;border:none;background:none;width:100%;text-align:left}
+  .nav-item:hover{background:var(--bg3);color:var(--text)}
+  .nav-item.active{background:var(--bg4);color:var(--accent)}
+  .nav-icon{width:16px;height:16px;flex-shrink:0;opacity:.7}
+
+  /* Sections */
+  .section{display:none}.section.visible{display:block}
+  .page-title{font-size:22px;font-weight:700;margin-bottom:.4rem}
+  .page-desc{color:var(--muted);margin-bottom:2rem;font-size:14px}
+  .divider{border:none;border-top:1px solid var(--border);margin:2rem 0}
+
+  /* Cards */
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:1rem}
+  .card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:.5rem}
+  .card-muted{font-size:13px;color:var(--muted)}
+
+  /* Overview badges */
+  .badge-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:2rem}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600}
+  .badge-green{background:rgba(62,201,122,.12);color:var(--green);border:1px solid rgba(62,201,122,.25)}
+  .badge-red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.25)}
+  .badge-amber{background:rgba(240,168,64,.12);color:var(--amber);border:1px solid rgba(240,168,64,.25)}
+
+  /* Action cards */
+  .action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:2rem}
+  .action-card{background:var(--bg2);border-radius:var(--radius);padding:1.25rem;text-align:center;border:1px solid var(--border)}
+  .action-card .icon{font-size:28px;margin-bottom:.5rem}
+  .action-card .label{font-size:13px;font-weight:700;margin-bottom:.25rem}
+  .action-card .desc{font-size:12px;color:var(--muted)}
+  .action-approve{border-color:rgba(62,201,122,.4);background:rgba(62,201,122,.06)}
+  .action-cancel{border-color:rgba(240,96,96,.4);background:rgba(240,96,96,.06)}
+  .action-skip{border-color:rgba(240,168,64,.4);background:rgba(240,168,64,.06)}
+
+  /* Screen areas */
+  .screen-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:2rem}
+  .screen-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1rem}
+  .screen-item .s-title{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:.35rem}
+  .screen-item .s-desc{font-size:12px;color:var(--muted)}
+
+  /* Steps */
+  .step-list{display:flex;flex-direction:column;gap:12px}
+  .step{display:flex;gap:14px;align-items:flex-start}
+  .step-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+  .step-body .step-title{font-size:14px;font-weight:600;margin-bottom:.25rem}
+  .step-body .step-desc{font-size:13px;color:var(--muted)}
+
+  /* Keyboard shortcuts */
+  .shortcut-group{margin-bottom:1.5rem}
+  .shortcut-group-title{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+  .shortcut-group-title::after{content:'';flex:1;height:1px;background:var(--border)}
+  .shortcut-table{width:100%;border-collapse:collapse}
+  .shortcut-table tr{border-bottom:1px solid var(--border)}
+  .shortcut-table tr:last-child{border-bottom:none}
+  .shortcut-table td{padding:8px 0;font-size:13px;vertical-align:middle}
+  .shortcut-table td:first-child{width:40%}
+  .shortcut-table td:last-child{color:var(--muted)}
+  .kbd{display:inline-flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--border);border-bottom:2px solid var(--border);border-radius:5px;padding:2px 8px;font-size:11px;font-family:monospace;color:var(--text);margin:0 2px;white-space:nowrap}
+
+  /* Flow diagram */
+  .flow{display:flex;flex-direction:column;gap:0;align-items:flex-start;max-width:480px}
+  .flow-node{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.6rem 1rem;font-size:13px;position:relative;margin-bottom:0}
+  .flow-node.start{background:rgba(91,138,240,.12);border-color:rgba(91,138,240,.4);color:var(--accent);font-weight:600}
+  .flow-node.end-ok{background:rgba(62,201,122,.1);border-color:rgba(62,201,122,.35);color:var(--green)}
+  .flow-node.end-no{background:rgba(240,96,96,.1);border-color:rgba(240,96,96,.35);color:var(--red)}
+  .flow-node.decision{background:rgba(240,168,64,.08);border-color:rgba(240,168,64,.3);border-radius:6px}
+  .flow-arrow{display:flex;align-items:center;padding:2px 0 2px 1.2rem;color:var(--muted);font-size:11px;gap:6px}
+  .flow-arrow::before{content:'';display:block;width:1px;height:20px;background:var(--border);margin-right:2px}
+  .flow-row{display:flex;gap:16px;align-items:flex-start;margin:0}
+  .flow-branch{display:flex;flex-direction:column;align-items:flex-start}
+
+  /* Note */
+  .note{display:flex;gap:10px;background:rgba(91,138,240,.08);border:1px solid rgba(91,138,240,.2);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem}
+  .note-icon{flex-shrink:0;margin-top:1px;color:var(--accent)}
+  .note p{font-size:13px;color:var(--muted)}
+  .note strong{color:var(--text)}
+
+  /* Warning */
+  .warn{display:flex;gap:10px;background:rgba(240,168,64,.07);border:1px solid rgba(240,168,64,.25);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem}
+  .warn-icon{flex-shrink:0;color:var(--amber)}
+  .warn p{font-size:13px;color:var(--muted)}
+
+  /* Quick ref table */
+  .qr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .qr-item{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem}
+  .qr-key{min-width:60px}
+  .qr-label{font-size:12px;color:var(--muted)}
+
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  @media(max-width:700px){
+    .sidebar{display:none}.main{padding:1.5rem}.action-grid{grid-template-columns:1fr}.screen-grid{grid-template-columns:1fr}.qr-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-badge">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      PCN Verifier
+    </div>
+    <p>Hướng dẫn xác minh vi phạm bãi đỗ xe</p>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Tổng quan</div>
+    <button class="nav-item active" onclick="show('overview',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Tổng quan hệ thống
+    </button>
+    <button class="nav-item" onclick="show('screen',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
+      Màn hình chính
+    </button>
+  </div>
+
+  <div class="nav-section" style="margin-top:.75rem">
+    <div class="nav-section-label">Quy trình</div>
+    <button class="nav-item" onclick="show('workflow',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Quy trình xác minh
+    </button>
+    <button class="nav-item" onclick="show('flow',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+      Luồng xử lý
+    </button>
+  </div>
+
+  <div class="nav-section" style="margin-top:.75rem">
+    <div class="nav-section-label">Phím tắt</div>
+    <button class="nav-item" onclick="show('keys-nav',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+      Điều hướng & Hành động
+    </button>
+    <button class="nav-item" onclick="show('keys-img',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      Xem ảnh & Zoom
+    </button>
+    <button class="nav-item" onclick="show('keys-cancel',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+      Huỷ hồ sơ
+    </button>
+    <button class="nav-item" onclick="show('keys-other',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16M4 12h16"/></svg>
+      Tính năng khác
+    </button>
+    <button class="nav-item" onclick="show('quickref',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Bảng tra nhanh
+    </button>
+  </div>
+
+  <div class="nav-section" style="margin-top:.75rem">
+    <div class="nav-section-label">Lưu ý</div>
+    <button class="nav-item" onclick="show('notes',this)">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      Lưu ý quan trọng
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ============ OVERVIEW ============ -->
+<div id="s-overview" class="section visible">
+  <div class="page-title">Tổng quan hệ thống PCN</div>
+  <div class="page-desc">Xác minh vi phạm bãi đỗ xe — Potential Contravention Notice</div>
+
+  <div class="note">
+    <div class="note-icon">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+    </div>
+    <p>Khi xe vào bãi và camera phát hiện vi phạm (đỗ quá giờ, không có vé…), hệ thống tự động tạo một <strong>PCN</strong> — hồ sơ vi phạm tạm thời. <strong>Verifier</strong> có nhiệm vụ xem xét bằng chứng và ra quyết định.</p>
+  </div>
+
+  <div class="badge-row">
+    <div class="badge badge-green">✓ Approve — Phát hành phiếu phạt</div>
+    <div class="badge badge-red">✕ Cancel — Huỷ hồ sơ</div>
+    <div class="badge badge-amber">→ Skip — Bỏ qua, xử lý sau</div>
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card action-approve">
+      <div class="icon">✅</div>
+      <div class="label" style="color:var(--green)">Approve</div>
+      <div class="desc">Vi phạm hợp lệ, xác nhận và phát hành phiếu phạt chính thức</div>
+    </div>
+    <div class="action-card action-cancel">
+      <div class="icon">❌</div>
+      <div class="label" style="color:var(--red)">Cancel</div>
+      <div class="desc">Không đủ căn cứ, huỷ hồ sơ và chọn lý do cụ thể</div>
+    </div>
+    <div class="action-card action-skip">
+      <div class="icon">⏭️</div>
+      <div class="label" style="color:var(--amber)">Skip</div>
+      <div class="desc">Chưa quyết định, chuyển sang hồ sơ tiếp theo để xử lý sau</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Vai trò Verifier</div>
+    <div class="card-muted">Verifier là người xem xét và quyết định xử lý các trường hợp vi phạm bãi đỗ xe được ghi nhận qua hệ thống camera ANPR. Mỗi hồ sơ cần được xử lý nhanh, chính xác dựa trên hình ảnh bằng chứng.</div>
+  </div>
+</div>
+
+<!-- ============ SCREEN ============ -->
+<div id="s-screen" class="section">
+  <div class="page-title">Màn hình chính</div>
+  <div class="page-desc">Các khu vực chức năng trên giao diện xác minh PCN</div>
+
+  <div class="screen-grid">
+    <div class="screen-item">
+      <div class="s-title">📋 Danh sách PCN</div>
+      <div class="s-desc">Hiển thị các bước (step) của hồ sơ: In Progress / Approved / Cancelled</div>
+    </div>
+    <div class="screen-item">
+      <div class="s-title">🖼️ Hình ảnh bằng chứng</div>
+      <div class="s-desc">Ảnh Entry [1], Validation [2], Exit [3], Biển số rõ nét [4]</div>
+    </div>
+    <div class="screen-item">
+      <div class="s-title">🚗 Thông tin xe & biển số</div>
+      <div class="s-desc">Biển số, màu xe, hãng xe, loại nhiên liệu nhận diện tự động</div>
+    </div>
+    <div class="screen-item">
+      <div class="s-title">ℹ️ Thanh thông tin</div>
+      <div class="s-desc">Thời gian, camera, lý do vi phạm, trạng thái permit</div>
+    </div>
+    <div class="screen-item">
+      <div class="s-title">⚡ Nút hành động</div>
+      <div class="s-desc">Approve / Cancel / Skip — có thể thao tác bằng phím tắt</div>
+    </div>
+    <div class="screen-item">
+      <div class="s-title">📷 Live Photos Timeline</div>
+      <div class="s-desc">Ảnh trực tiếp từ camera theo dòng thời gian, có thể đánh dấu loại</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WORKFLOW ============ -->
+<div id="s-workflow" class="section">
+  <div class="page-title">Quy trình xác minh</div>
+  <div class="page-desc">3 bước chính khi xử lý một hồ sơ PCN</div>
+
+  <div class="step-list">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Xem xét hình ảnh bằng chứng</div>
+        <div class="step-desc">Kiểm tra 4 loại ảnh: Entry [1], Validation [2], Exit [3], Biển số rõ nét [4]. Nhấn phím số 1–4 để chuyển nhanh. Có thể bật overlay nhận diện bằng phím Q.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Kiểm tra biển số</div>
+        <div class="step-desc">Đối chiếu biển số nhận dạng tự động với ảnh thực tế. Nếu sai → nhấn <kbd style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11px;font-family:monospace">P</kbd> để chỉnh sửa. Nhấn <kbd style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11px;font-family:monospace">L</kbd> để tra cứu thông tin xe từ biển số.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Ra quyết định</div>
+        <div class="step-desc">Vi phạm hợp lệ → <kbd style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11px;font-family:monospace">Enter</kbd> để Approve. Không hợp lệ → <kbd style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11px;font-family:monospace">Escape</kbd> để Cancel + chọn lý do. Chưa quyết định → <kbd style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11px;font-family:monospace">S</kbd> để Skip.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FLOW ============ -->
+<div id="s-flow" class="section">
+  <div class="page-title">Luồng xử lý điển hình</div>
+  <div class="page-desc">Sơ đồ ra quyết định cho một hồ sơ PCN</div>
+
+  <div class="flow">
+    <div class="flow-node start">Mở hồ sơ PCN</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node">Xem ảnh bằng chứng [1][2][3][4]</div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node decision">Biển số đúng?</div>
+    <div style="display:flex;gap:32px;padding-left:1rem;margin:4px 0">
+      <div style="display:flex;flex-direction:column;align-items:flex-start">
+        <div class="flow-arrow" style="padding-left:0"><span style="color:var(--green);font-weight:600;font-size:11px">Có</span></div>
+        <div class="flow-node">Tiếp tục</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-start">
+        <div class="flow-arrow" style="padding-left:0"><span style="color:var(--red);font-weight:600;font-size:11px">Không</span></div>
+        <div class="flow-node">Nhấn P → Sửa biển số → Enter</div>
+        <div class="flow-arrow"></div>
+        <div class="flow-node">Tra cứu thông tin xe (L)</div>
+      </div>
+    </div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node decision">Vi phạm hợp lệ?</div>
+    <div style="display:flex;gap:32px;padding-left:1rem;margin:4px 0 8px">
+      <div style="display:flex;flex-direction:column;align-items:flex-start">
+        <div class="flow-arrow" style="padding-left:0"><span style="color:var(--green);font-weight:600;font-size:11px">Có</span></div>
+        <div class="flow-node end-ok">Enter → Xác nhận → ✅ Approved</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-start">
+        <div class="flow-arrow" style="padding-left:0"><span style="color:var(--red);font-weight:600;font-size:11px">Không</span></div>
+        <div class="flow-node end-no">Esc → Chọn lý do → Enter → ❌ Cancelled</div>
+        <div class="flow-arrow"></div>
+        <div class="flow-node" style="font-size:12px">Xe có permit? → Alt+E (exemption)</div>
+      </div>
+    </div>
+    <div class="flow-arrow"></div>
+    <div class="flow-node start">Hồ sơ tiếp theo tự động tải</div>
+  </div>
+</div>
+
+<!-- ============ KEYS NAV ============ -->
+<div id="s-keys-nav" class="section">
+  <div class="page-title">Phím tắt — Điều hướng & Hành động</div>
+  <div class="page-desc">Các phím tắt thường dùng nhất trong quá trình xác minh</div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Hành động chính</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">Enter</span></td><td>✅ Approve — Xác nhận vi phạm hợp lệ</td></tr>
+      <tr><td><span class="kbd">Escape</span></td><td>❌ Mở cửa sổ Cancel</td></tr>
+      <tr><td><span class="kbd">S</span></td><td>⏭️ Skip — Bỏ qua hồ sơ hiện tại</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Điều hướng hồ sơ</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">↑</span> / <span class="kbd">↓</span></td><td>Chuyển lên / xuống giữa các step</td></tr>
+      <tr><td><span class="kbd">Tab</span></td><td>Chuyển đến step tiếp theo (vòng tròn)</td></tr>
+      <tr><td><span class="kbd">Shift</span>+<span class="kbd">Tab</span></td><td>Chuyển lại step trước đó</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Biển số xe</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">P</span></td><td>Mở cửa sổ chỉnh sửa biển số</td></tr>
+      <tr><td><span class="kbd">L</span></td><td>Tra cứu thông tin xe từ biển số (Lookup)</td></tr>
+      <tr><td><span class="kbd">Enter</span> <span style="font-size:11px;color:var(--muted)">(trong cửa sổ P)</span></td><td>Tìm kiếm / xác nhận cập nhật biển số</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============ KEYS IMG ============ -->
+<div id="s-keys-img" class="section">
+  <div class="page-title">Phím tắt — Xem ảnh & Zoom</div>
+  <div class="page-desc">Điều hướng và phóng to ảnh bằng chứng</div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Khu vực ảnh chính</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">1</span></td><td>Nhảy đến ảnh Entry (vào bãi)</td></tr>
+      <tr><td><span class="kbd">2</span></td><td>Nhảy đến ảnh Validation (xác nhận vi phạm)</td></tr>
+      <tr><td><span class="kbd">3</span></td><td>Nhảy đến ảnh Exit (ra bãi)</td></tr>
+      <tr><td><span class="kbd">4</span></td><td>Nhảy đến ảnh Biển số rõ nét</td></tr>
+      <tr><td><span class="kbd">←</span> / <span class="kbd">→</span></td><td>Cuộn qua lại giữa các ảnh trong nhóm</td></tr>
+      <tr><td><span class="kbd">Q</span></td><td>Bật/tắt overlay (GeoZone, khung xe, crop biển số)</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Chế độ preview phóng to</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">+</span> / <span class="kbd">=</span></td><td>Phóng to ảnh</td></tr>
+      <tr><td><span class="kbd">-</span></td><td>Thu nhỏ ảnh</td></tr>
+      <tr><td><span class="kbd">0</span></td><td>Trở về kích thước gốc (reset zoom)</td></tr>
+      <tr><td><span class="kbd">Space</span></td><td>Zoom vào vùng biển số / trở về toàn ảnh</td></tr>
+      <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">←/→/↑/↓</span></td><td>Di chuyển (pan) ảnh đang phóng to</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Timeline ảnh trực tiếp (Live Photos)</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">←</span> / <span class="kbd">→</span></td><td>Di chuyển focus giữa các ảnh</td></tr>
+      <tr><td><span class="kbd">Space</span></td><td>Mở menu tùy chọn cho ảnh đang focus</td></tr>
+      <tr><td><span class="kbd">P</span> <span style="font-size:11px;color:var(--muted)">(trong menu)</span></td><td>Xem preview ảnh đang chọn</td></tr>
+      <tr><td><span class="kbd">1</span>–<span class="kbd">4</span> <span style="font-size:11px;color:var(--muted)">(trong menu)</span></td><td>Đánh dấu loại ảnh (Entry/Validation/Exit/Biển số)</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Chỉnh sửa độ sáng / tương phản</div>
+    <table class="shortcut-table">
+      <tr><td>Giữ <span class="kbd">B</span>+<span class="kbd">↑</span>/<span class="kbd">↓</span></td><td>Tăng / giảm độ sáng (Brightness)</td></tr>
+      <tr><td>Giữ <span class="kbd">C</span>+<span class="kbd">↑</span>/<span class="kbd">↓</span></td><td>Tăng / giảm độ tương phản (Contrast)</td></tr>
+      <tr><td><span class="kbd">R</span></td><td>Đặt lại về mặc định</td></tr>
+      <tr><td><span class="kbd">Enter</span></td><td>Lưu ảnh sau chỉnh sửa</td></tr>
+      <tr><td><span class="kbd">Delete</span></td><td>Xoá vùng crop / hình đang chọn</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============ KEYS CANCEL ============ -->
+<div id="s-keys-cancel" class="section">
+  <div class="page-title">Phím tắt — Huỷ hồ sơ</div>
+  <div class="page-desc">Thao tác trong cửa sổ Cancel (mở bằng phím Escape)</div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Chọn lý do huỷ</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">1</span> → <span class="kbd">9</span></td><td>Chọn lý do huỷ theo số thứ tự</td></tr>
+      <tr><td><span class="kbd">1</span><span class="kbd">1</span>, <span class="kbd">1</span><span class="kbd">2</span>…</td><td>Nhập 2 chữ số liên tiếp (trong 0.5 giây) để chọn lý do từ 10 trở đi</td></tr>
+      <tr><td><span class="kbd">Enter</span></td><td>Xác nhận huỷ (khi đã chọn lý do)</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Miễn trừ permit (Permit Exemption)</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">Alt</span>+<span class="kbd">E</span></td><td>Bật/tắt tính năng miễn trừ permit</td></tr>
+      <tr><td><span class="kbd">Alt</span>+<span class="kbd">C</span></td><td>Focus vào ô ghi chú (Comment)</td></tr>
+      <tr><td><span class="kbd">Alt</span>+<span class="kbd">1</span>–<span class="kbd">7</span></td><td>Chọn loại lý do miễn trừ từ 1–7</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============ KEYS OTHER ============ -->
+<div id="s-keys-other" class="section">
+  <div class="page-title">Phím tắt — Tính năng khác</div>
+  <div class="page-desc">Thông tin chi tiết và AI Review</div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">Thông tin chi tiết (More Information)</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">I</span></td><td>Mở / đóng bảng thông tin chi tiết</td></tr>
+      <tr><td><span class="kbd">Tab</span> / <span class="kbd">Shift</span>+<span class="kbd">Tab</span></td><td>Chuyển giữa các tab trong bảng thông tin</td></tr>
+    </table>
+  </div>
+
+  <div class="shortcut-group">
+    <div class="shortcut-group-title">AI Review</div>
+    <table class="shortcut-table">
+      <tr><td><span class="kbd">R</span></td><td>Kích hoạt AI xem xét lại hồ sơ tự động</td></tr>
+    </table>
+  </div>
+
+  <div class="warn">
+    <div class="warn-icon">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+    </div>
+    <p>Phím <strong>R</strong> chỉ hoạt động khi không có cửa sổ popup nào đang mở và không đang focus vào ô nhập liệu.</p>
+  </div>
+</div>
+
+<!-- ============ QUICK REF ============ -->
+<div id="s-quickref" class="section">
+  <div class="page-title">Bảng tra nhanh</div>
+  <div class="page-desc">Tất cả phím tắt quan trọng trong một trang</div>
+
+  <div class="qr-grid">
+    <div class="qr-item"><div class="qr-key"><span class="kbd">Enter</span></div><div class="qr-label">✅ Approve / Xác nhận</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">Escape</span></div><div class="qr-label">❌ Mở Cancel</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">S</span></div><div class="qr-label">⏭️ Skip hồ sơ</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">P</span></div><div class="qr-label">✏️ Đổi biển số</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">L</span></div><div class="qr-label">🔍 Tra cứu xe</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">R</span></div><div class="qr-label">🤖 AI Review</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">I</span></div><div class="qr-label">ℹ️ More Information</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">Q</span></div><div class="qr-label">👁️ Bật/tắt overlay ảnh</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">1</span>–<span class="kbd">4</span></div><div class="qr-label">📷 Chọn loại ảnh bằng chứng</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">↑</span><span class="kbd">↓</span></div><div class="qr-label">🗂️ Chuyển step</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">←</span><span class="kbd">→</span></div><div class="qr-label">🖼️ Cuộn ảnh</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">Tab</span></div><div class="qr-label">🔄 Step tiếp theo</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">+</span> / <span class="kbd">-</span></div><div class="qr-label">🔎 Zoom in / out</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">0</span></div><div class="qr-label">🔁 Reset zoom</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">Space</span></div><div class="qr-label">📍 Zoom biển số / Menu timeline</div></div>
+    <div class="qr-item"><div class="qr-key"><span class="kbd">Alt</span>+<span class="kbd">E</span></div><div class="qr-label">🔓 Permit Exemption</div></div>
+  </div>
+</div>
+
+<!-- ============ NOTES ============ -->
+<div id="s-notes" class="section">
+  <div class="page-title">Lưu ý quan trọng</div>
+  <div class="page-desc">Những điều cần nhớ khi sử dụng hệ thống PCN</div>
+
+  <div class="warn" style="margin-bottom:.75rem">
+    <div class="warn-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div>
+    <p>Phím tắt <strong>không hoạt động</strong> khi đang gõ vào ô nhập liệu (biển số, ghi chú…).</p>
+  </div>
+  <div class="warn" style="margin-bottom:.75rem">
+    <div class="warn-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div>
+    <p>Phím tắt <strong>không hoạt động</strong> khi đang có cửa sổ popup/dialog khác đang mở.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Tự động chuyển trang</div>
+    <div class="card-muted">Khi đã đến hồ sơ cuối cùng trong danh sách, hệ thống tự động quay về trang danh sách sau <strong style="color:var(--text)">2 giây</strong>.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tự động huỷ hồ sơ</div>
+    <div class="card-muted">Hệ thống tự động huỷ hồ sơ nếu xe thuộc danh sách vi phạm nhiều lần (Multiple Offenders) vượt giới hạn cho phép.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tải trước dữ liệu</div>
+    <div class="card-muted">Dữ liệu được <strong style="color:var(--text)">tải trước</strong> cho hồ sơ tiếp theo để tiết kiệm thời gian chờ và tăng tốc độ xử lý.</div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.getElementById('s-' + id).classList.add('visible');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
